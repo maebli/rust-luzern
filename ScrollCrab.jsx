@@ -19,8 +19,10 @@ const FERRIS = {
 };
 const HOP_SHARED = 8;          // crouch frames both hops have in common
 const BOX = 384;              // element size; frames are scaled into it with background-size
-const TURN_MS = 450, CLIP_MS = 1100;
+const JUMP_MS = 900, TURN_MS = 450, CLIP_MS = 1100;
 const TURN_AFTER_PX = 30;     // scroll this far the other way before he turns around
+// Hysteresis: he jumps out once you scroll past outAt, and only jumps home again near the very top.
+const jumpLimits = vh => ({ outAt: Math.min(160, vh * 0.2), homeAt: 24 });
 // 'pause': scrolling just stopped; 'first': first idle move after that; 'next': between idle moves.
 const idleDelay = kind => kind === 'pause' ? 2500 : kind === 'first' ? 4000 + Math.random() * 5000 : 7000 + Math.random() * 8000;
 
@@ -47,7 +49,8 @@ const ScrollCrab = () => {
     let lastScroll = window.scrollY, towardUp = 0, towardDown = 0;
     let facing = 0, facingTarget = 0, lastTick = 0; // 0 = facing us, 1 = walking away
     let idle = null; // { clip, start }
-    let inHop = false, homeward = false; // homeward: came up the page facing away
+    let perch = window.scrollY > jumpLimits(window.innerHeight).outAt ? 'out' : 'home';
+    let jump = null; // { dir: 'out' | 'home', start, homeward }
 
     const show = (clip, i, x, y, size) => {
       const [name, first, count] = FERRIS.clips[clip];
@@ -74,6 +77,20 @@ const ScrollCrab = () => {
       const home = { x: r.left + FERRIS.anchor[0] * r.width, y: r.top + FERRIS.anchor[1] * r.height, size: r.width * FERRIS.spriteScale };
       if (still.matches) return show('hop', 0, home.x, home.y, home.size);
 
+      // The jump plays in its own time once triggered; crossing back mid-jump queues the return.
+      const { outAt, homeAt } = jumpLimits(vh);
+      if (jump && now - jump.start >= JUMP_MS) {
+        perch = jump.dir;
+        facing = facingTarget = 0;
+        jump = null;
+      }
+      if (!jump && perch === 'home' && scroll > outAt) {
+        jump = { dir: 'out', start: now, homeward: false }; idle = null;
+      } else if (!jump && perch === 'out' && scroll < homeAt) {
+        // Walking away when he gets home: jump straight back with a half spin instead of turning first.
+        jump = { dir: 'home', start: now, homeward: facing >= 0.5 }; idle = null;
+      }
+
       // Time-based parts: turning around and idle clips.
       const dt = lastTick ? Math.min(50, now - lastTick) : 0;
       lastTick = now;
@@ -82,35 +99,26 @@ const ScrollCrab = () => {
       }
       const clipT = idle ? (now - idle.start) / CLIP_MS : 0;
       if (idle && clipT >= 1) { idle = null; scheduleIdle('next'); }
-      const busy = facing !== facingTarget || idle;
+      const busy = jump || facing !== facingTarget || idle;
 
+      // He rides the right edge like the scrollbar thumb. The leg frame follows y, so feet stay planted.
       const size = Math.min(150, Math.max(90, vw * 0.1));
-      const hopDist = Math.min(360, vh * 0.45);
-
-      // He rides the right edge like the scrollbar thumb: top of the track right after the hop,
-      // bottom at the end of the page. The leg frame follows y, so feet stay planted.
       const x = document.documentElement.clientWidth - size * 0.32 - 6;
       const y0 = size * 0.45 + 8, y1 = vh - size * 0.35;
-      const room = document.documentElement.scrollHeight - vh - hopDist;
-      const y = y0 + (y1 - y0) * clamp01((scroll - hopDist) / Math.max(1, room));
+      const y = y0 + (y1 - y0) * clamp01(scroll / Math.max(1, document.documentElement.scrollHeight - vh));
       const step = y / (2 * FERRIS.strideFrac * size);
       const walkN = FERRIS.clips.walk[2];
 
-      if (scroll >= hopDist) inHop = false;
-      if (scroll < hopDist) {
-        // Coming back up facing away, he jumps straight home with a half spin instead of turning first.
-        if (!inHop) { inHop = true; homeward = facing >= 0.5; }
-        if (scroll <= 2) homeward = false;
-        facing = facingTarget = homeward ? 1 : 0;
-        if (idle && idle.clip === 'bannerWave') {
-          show('bannerWave', Math.floor(clipT * 12), home.x, home.y, home.size);
-        } else {
-          const t = scroll / hopDist, k = ease(clamp01(t));
-          const i = Math.round(t * (FERRIS.clips.hop[2] - 1));
-          const px = home.x + (x - home.x) * k, py = home.y + (y - home.y) * k, ps = home.size + (size - home.size) * k;
-          if (homeward && i >= HOP_SHARED) show('hopBack', i - HOP_SHARED, px, py, ps);
-          else show('hop', i, px, py, ps);
-        }
+      if (jump) {
+        const t = clamp01((now - jump.start) / JUMP_MS);
+        const u = jump.dir === 'out' ? t : 1 - t; // the way home plays the hop backwards
+        const k = ease(u), i = Math.round(u * (FERRIS.clips.hop[2] - 1));
+        const px = home.x + (x - home.x) * k, py = home.y + (y - home.y) * k, ps = home.size + (size - home.size) * k;
+        if (jump.homeward && i >= HOP_SHARED) show('hopBack', i - HOP_SHARED, px, py, ps);
+        else show('hop', i, px, py, ps);
+      } else if (perch === 'home') {
+        if (idle && idle.clip === 'bannerWave') show('bannerWave', Math.floor(clipT * 12), home.x, home.y, home.size);
+        else show('hop', 0, home.x, home.y, home.size);
       } else if (facing > 0 && facing < 1) {
         show('turn', Math.round(facing * 11), x, y, size);
       } else if (facing === 1) {
@@ -130,19 +138,17 @@ const ScrollCrab = () => {
     const scheduleIdle = kind => {
       clearTimeout(idleTimer);
       idleTimer = setTimeout(() => {
-        const scroll = window.scrollY, hopDist = Math.min(360, window.innerHeight * 0.45);
+        if (jump) return scheduleIdle('next');
+        if (perch === 'home') { idle = { clip: 'bannerWave', start: performance.now() }; return schedule(); }
         if (atBottom()) return scheduleIdle('next'); // stays facing up the page
-        if (scroll > 2 && scroll < hopDist) return scheduleIdle('next'); // mid-hop: skip
         if (facingTarget === 1) { facingTarget = 0; schedule(); return scheduleIdle('first'); }
-        const clip = scroll <= 2 ? 'bannerWave' : Math.random() < 0.5 ? 'wave' : 'look';
-        idle = { clip, start: performance.now() };
+        idle = { clip: Math.random() < 0.5 ? 'wave' : 'look', start: performance.now() };
         schedule();
       }, idleDelay(kind));
     };
 
     const aim = () => {
-      const scroll = window.scrollY, hopDist = Math.min(360, window.innerHeight * 0.45);
-      if (scroll < hopDist) return;                 // the hop decides which way he faces
+      if (perch !== 'out' || jump) return;     // on the pedestal or mid-jump he faces us
       if (atBottom()) facingTarget = 1;        // end of the track: turn round, ready to walk back up
       else if (towardUp > TURN_AFTER_PX) facingTarget = 1;
       else if (towardDown > TURN_AFTER_PX) facingTarget = 0;

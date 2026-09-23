@@ -18,6 +18,9 @@
   html, body { background: var(--bg); }
   @keyframes rl-pulse { 0%,100% { opacity:.4 } 50% { opacity:1 } }
   @keyframes rl-fade { from { opacity: 0 } to { opacity: 1 } }
+  @keyframes ferris-breathe { 0%,100% { transform: scale(1, 1) } 50% { transform: scale(1.025, 1.06) } }
+  .ferris-breathe { animation: ferris-breathe 2.8s ease-in-out infinite; }
+  @media (prefers-reduced-motion: reduce) { .ferris-breathe { animation: none; } }
   input:focus, textarea:focus { border-color: var(--rust-400) !important; outline: none; }
   a { color: var(--rust-400); }
 </style>

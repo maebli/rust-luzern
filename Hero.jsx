@@ -14,8 +14,9 @@ const Hero = ({ onHost, isMobile }) => (
     <div style={{ position: 'relative', maxWidth: 860, margin: '0 auto', padding: '0 24px' }}>
       <div style={{ display: 'flex', justifyContent: 'center', marginBottom: isMobile ? 20 : 32 }}>
         <img
-          src="assets/rust-luzern-logo.png"
-          alt="Rust Luzern — crab + Wasserturm"
+          id="ferris-banner"
+          src="assets/ferris-banner.webp"
+          alt="Rust Luzern — Wasserturm on the Reuss"
           style={{ width: isMobile ? 'min(180px, 48vw)' : 260, height: 'auto', filter: 'drop-shadow(0 20px 40px rgba(0,0,0,.5))' }}
         />
       </div>

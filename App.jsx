@@ -100,6 +100,7 @@ const App = () => {
       </section>
       <Footer />
       <HostModal open={hostOpen} onClose={() => setHostOpen(false)} />
+      <ScrollCrab />
     </>
   );
 };

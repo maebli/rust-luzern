@@ -11,7 +11,32 @@ const App = () => {
   const [hostOpen, setHostOpen] = React.useState(false);
   const isMobile = useIsMobile();
 
-  const upcoming = null;
+  const upcoming = {
+    edition: 5,
+    year: 2027,
+    title: 'Rust Talks Luzern at ERNI',
+    date: 'Jan 12, 2027',
+    time: '18:30–22:00 CET',
+    startISO: '2027-01-12T17:30:00Z',
+    endISO: '2027-01-12T21:00:00Z',
+    location: 'ERNI Schweiz AG, Brünigstrasse 18, 6005 Luzern',
+    host: 'ERNI Schweiz AG',
+    hostUrl: 'https://www.betterask.erni/ch-en/about-us/locations/',
+    status: 'upcoming',
+    program: DEFAULT_PROGRAM,
+    talks: [
+      {
+        speaker: 'Stefan Schindler',
+        speakerUrl: 'https://github.com/dns2utf8',
+        title: '— NTP via SSH',
+      },
+      {
+        speaker: 'Alexander Walter',
+        speakerUrl: 'https://github.com/wackazong',
+        title: '— From Memory Safety to Business Value: building with Rust at ERNI',
+      },
+    ],
+  };
 
   const past = [
     {

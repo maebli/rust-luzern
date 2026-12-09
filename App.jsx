@@ -23,17 +23,22 @@ const App = () => {
     host: 'ERNI Schweiz AG',
     hostUrl: 'https://www.betterask.erni/ch-en/about-us/locations/',
     status: 'upcoming',
-    program: DEFAULT_PROGRAM,
+    program: [
+      { time: '18:30', label: 'Doors open' },
+      { time: '19:00', label: 'Short intro by Alexander Walter, followed by NTP via SSH' },
+      { time: 'Afterward', label: 'Drinks, snacks & socializing' },
+      { time: '22:00', label: 'End of event' },
+    ],
     talks: [
-      {
-        speaker: 'Stefan Schindler',
-        speakerUrl: 'https://github.com/dns2utf8',
-        title: '— NTP via SSH',
-      },
       {
         speaker: 'Alexander Walter',
         speakerUrl: 'https://github.com/wackazong',
         title: '— From Memory Safety to Business Value: building with Rust at ERNI',
+      },
+      {
+        speaker: 'Stefan Schindler',
+        speakerUrl: 'https://github.com/dns2utf8',
+        title: '— NTP via SSH',
       },
     ],
   };

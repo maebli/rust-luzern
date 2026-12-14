@@ -25,16 +25,11 @@ const App = () => {
     status: 'upcoming',
     program: [
       { time: '18:30', label: 'Doors open' },
-      { time: '19:00', label: 'Short intro by Alexander Walter, followed by NTP via SSH' },
+      { time: '19:00', label: 'NTP via SSH' },
       { time: 'Afterward', label: 'Drinks, snacks & socializing' },
       { time: '22:00', label: 'End of event' },
     ],
     talks: [
-      {
-        speaker: 'Alexander Walter',
-        speakerUrl: 'https://github.com/wackazong',
-        title: '— From Memory Safety to Business Value: building with Rust at ERNI',
-      },
       {
         speaker: 'Stefan Schindler',
         speakerUrl: 'https://github.com/dns2utf8',
